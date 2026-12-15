@@ -74,6 +74,7 @@ class AppOpenAdManager private constructor(
 
     /**
      * Starts SDK-managed preloading. Repeated calls while preloading are ignored.
+     * Each start allows one [Configs.showOnColdStart] attempt for its first preloaded Ad.
      */
     @Synchronized
     fun loadAppOpenAd() {
@@ -97,6 +98,8 @@ class AppOpenAdManager private constructor(
             throw error
         }
         isPreloadingStarted = started
+        // Each new preload gets its own cold-start attempt; showOnColdStart() still gates the show.
+        if (started) coldStartHandled = false
         logDebug(if (started) "Started App Open Ad preloading." else "App Open Ad preloading could not be started.")
     }
 
