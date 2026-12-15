@@ -12,7 +12,6 @@ import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.common.PreloadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.PreloadConfiguration
 import com.google.android.libraries.ads.mobile.sdk.common.ResponseInfo
-import com.lazygeniouz.aoa.AppOpenAdManager.Companion.get
 import com.lazygeniouz.aoa.base.BaseAdManager
 import com.lazygeniouz.aoa.configs.Configs
 import com.lazygeniouz.aoa.extensions.logDebug
@@ -31,9 +30,10 @@ class AppOpenAdManager private constructor(
 
     private val adRequest = configs.adRequest ?: AdRequest.Builder(configs.adUnitId).build()
     private var preloadGeneration = 0
+
     @Volatile
     private var preloadId = createPreloadId()
-    private val preloadConfiguration = PreloadConfiguration(adRequest)
+    private val preloadConfiguration = PreloadConfiguration(adRequest, configs.bufferSize)
     private var appOpenAdInstance: AppOpenAd? = null
     private var pendingShow: Runnable? = null
     private var pendingShowPreloadId: String? = null
@@ -53,7 +53,10 @@ class AppOpenAdManager private constructor(
 
     /**
      * Stops preloading and cancels any pending Ad show. Call [loadAppOpenAd] to start again.
-     * A displayed Ad is released after its terminal callback.
+     *
+     * Safe to call while an Ad is showing: the displayed Ad stays on screen, and
+     * [AppOpenAdListener.onAdDismissed] or [AppOpenAdListener.onAdShowFailed] still reaches the
+     * listener. The displayed Ad is released after that terminal callback.
      */
     @Synchronized
     fun clearAdInstance() {
@@ -226,16 +229,21 @@ class AppOpenAdManager private constructor(
 
                 try {
                     ad.show(activity)
-                    null
                 } catch (error: RuntimeException) {
                     releaseAd(ad)
                     logDebug("App Open Ad failed to show: ${error.message}")
-                    FullScreenContentError(
+                    return@synchronized FullScreenContentError(
                         FullScreenContentError.ErrorCode.INTERNAL_ERROR,
                         error.message ?: "App Open Ad failed to show.",
                         null,
                     )
                 }
+
+                if (configs.stopPreloadingAfterShow) {
+                    logDebug("Stopping App Open Ad preloading after show.")
+                    clearAdInstance()
+                }
+                null
             }
             showError?.let { listener?.onAdShowFailed(it) }
         }
@@ -297,7 +305,7 @@ class AppOpenAdManager private constructor(
                 if (!shouldCheckColdStart) return@post
 
                 val shouldShowOnColdStart = isInitialDelayOver() &&
-                    configs.showOnColdStart?.invoke() == true
+                        configs.showOnColdStart?.invoke() == true
                 synchronized(this@AppOpenAdManager) {
                     if (!isCurrentPreload(preloadId) || coldStartHandled) return@post
                     coldStartHandled = true
@@ -331,15 +339,15 @@ class AppOpenAdManager private constructor(
 
     private fun canShowAd(additionalShowCondition: (() -> Boolean)?): Boolean {
         return configs.showOnCondition?.invoke() != false &&
-            additionalShowCondition?.invoke() != false
+                additionalShowCondition?.invoke() != false
     }
 
     private fun isAdAvailable(expectedPreloadId: String): Boolean {
         return isPreloadingStarted &&
-            preloadId == expectedPreloadId &&
-            !isShowingAd &&
-            isInitialDelayOver() &&
-            AppOpenAdPreloader.isAdAvailable(expectedPreloadId)
+                preloadId == expectedPreloadId &&
+                !isShowingAd &&
+                isInitialDelayOver() &&
+                AppOpenAdPreloader.isAdAvailable(expectedPreloadId)
     }
 
     private fun isCurrentPreload(expectedPreloadId: String): Boolean {
