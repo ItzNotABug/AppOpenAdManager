@@ -86,7 +86,8 @@ val adManager = AppOpenAdManager.get(
 ```
 
 Use `InitialDelay.NONE` to disable the default one-day delay.
-Cold-start display is attempted once; return `false` as soon as the loading screen finishes.
+Cold-start display is attempted once per `loadAppOpenAd()` start; return `false` as soon as the
+loading screen finishes.
 
 ### Limiting ad requests
 

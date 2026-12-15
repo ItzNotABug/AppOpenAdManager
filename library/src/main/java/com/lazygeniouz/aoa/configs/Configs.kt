@@ -12,8 +12,8 @@ import com.lazygeniouz.aoa.idelay.InitialDelay
  * @param adUnitId Pass your created AdUnitId
  * @param initialDelay for setting up an Initial Delay
  * @param adRequest Pass a customized AdRequest to override [adUnitId]
- * @param showOnColdStart One-time predicate evaluated when the first preload completes. Return true
- * only while a loading screen is visible.
+ * @param showOnColdStart Predicate evaluated once per [AppOpenAdManager.loadAppOpenAd] start, when
+ * its first Ad is preloaded. Return true only while a loading screen is visible.
  * @param showOnCondition Show AppOpenAd only when a specific condition is met
  * @param showInActivities Show [AppOpenAd] only when the visible Activity is in this list
  * @param bufferSize Number of Ads the SDK keeps preloaded. `null` uses the SDK default (currently 2).
