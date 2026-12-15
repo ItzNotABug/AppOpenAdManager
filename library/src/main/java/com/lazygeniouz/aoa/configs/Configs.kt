@@ -16,6 +16,11 @@ import com.lazygeniouz.aoa.idelay.InitialDelay
  * only while a loading screen is visible.
  * @param showOnCondition Show AppOpenAd only when a specific condition is met
  * @param showInActivities Show [AppOpenAd] only when the visible Activity is in this list
+ * @param bufferSize Number of Ads the SDK keeps preloaded. `null` uses the SDK default (currently 2).
+ * Must be at least 1. Use 1 if the app caps or spaces its App Open Ads, so no spare Ad is requested.
+ * @param stopPreloadingAfterShow Stop preloading as soon as an Ad is shown, so the SDK does not
+ * request a replacement Ad. Call [AppOpenAdManager.loadAppOpenAd] again when the next Ad is allowed.
+ * Use it if the app caps or spaces its App Open Ads, so refill requests do not lower its show rate.
  *
  */
 data class Configs @JvmOverloads constructor(
@@ -25,7 +30,15 @@ data class Configs @JvmOverloads constructor(
     val showOnColdStart: (() -> Boolean)? = null,
     val showOnCondition: (() -> Boolean)? = null,
     val showInActivities: ArrayList<Class<out Activity>>? = null,
+    val bufferSize: Int? = null,
+    val stopPreloadingAfterShow: Boolean = false,
 ) {
+    init {
+        require(bufferSize == null || bufferSize >= 1) {
+            "bufferSize must be at least 1, was $bufferSize."
+        }
+    }
+
     companion object {
 
         /**

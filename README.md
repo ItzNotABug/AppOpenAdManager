@@ -88,6 +88,24 @@ val adManager = AppOpenAdManager.get(
 Use `InitialDelay.NONE` to disable the default one-day delay.
 Cold-start display is attempted once; return `false` as soon as the loading screen finishes.
 
+### Limiting ad requests
+
+The SDK keeps two ads preloaded and refills after each show. Apps that cap or space their app open
+ads can limit this to avoid unused requests:
+
+```kotlin
+Configs(
+    adUnitId = "ca-app-pub-xxxxx/xxxxx",
+    bufferSize = 1,
+    stopPreloadingAfterShow = true,
+)
+```
+
+- `bufferSize`: ads kept preloaded, at least 1. `null` uses the SDK default.
+- `stopPreloadingAfterShow`: stops preloading after a show. Call `loadAppOpenAd()` to resume.
+
+`clearAdInstance()` is safe during a show; dismiss and show-failure callbacks still fire.
+
 ## Callbacks
 
 ```kotlin
